@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Review Sentiment Analyzer</title>
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- Chart.js CDN for interactive visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- PapaParse CDN for CSV parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  
+  <!-- Lucide Icons for clean UI accents -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="dashboard-container">
+    
+    <!-- HEADER -->
+    <header>
+      <div class="brand-section">
+        <h1><i data-lucide="bar-chart-2"></i> SentimentFlow</h1>
+        <p>Analyze product reviews and customer feedback in real-time</p>
+      </div>
+      <div class="demo-selector-wrapper">
+        <label for="demo-dataset" class="rating-label">Demo Dataset:</label>
+        <select id="demo-dataset" class="select-custom">
+          <option value="earbuds">Aura Sound-Pro Wireless Earbuds</option>
+          <option value="chair">ErgoComfort Office Chair</option>
+          <option value="blender">NutriMax Pro 1200W Blender</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- METRICS GRID -->
+    <section class="metrics-grid">
+      
+      <!-- Metric 1: Total Reviews -->
+      <div class="glass-panel metric-card">
+        <div class="metric-info">
+          <h3>Total Reviews</h3>
+          <div id="metric-total-count" class="metric-value">0</div>
+          <span class="metric-trend icon-primary"><i data-lucide="hash" size="12"></i> Analyzed</span>
+        </div>
+        <div class="metric-icon icon-primary">
+          <i data-lucide="message-square"></i>
+        </div>
+      </div>
+
+      <!-- Metric 2: Average Score -->
+      <div class="glass-panel metric-card">
+        <div class="metric-info">
+          <h3>Average Score</h3>
+          <div id="metric-avg-score" class="metric-value">0.0</div>
+          <span id="metric-avg-label" class="metric-trend"><i data-lucide="activity" size="12"></i> Neutral</span>
+        </div>
+        <div class="metric-icon icon-primary" id="metric-avg-icon-bg">
+          <i data-lucide="smile" id="metric-avg-icon"></i>
+        </div>
+      </div>
+
+      <!-- Metric 3: Positive Rate -->
+      <div class="glass-panel metric-card">
+        <div class="metric-info">
+          <h3>Positive Sentiment</h3>
+          <div id="metric-pos-rate" class="metric-value">0%</div>
+          <span class="metric-trend icon-success"><i data-lucide="trending-up" size="12"></i> Customer Satisfaction</span>
+        </div>
+        <div class="metric-icon icon-success">
+          <i data-lucide="thumbs-up"></i>
+        </div>
+      </div>
+
+      <!-- Metric 4: Negative Rate -->
+      <div class="glass-panel metric-card">
+        <div class="metric-info">
+          <h3>Negative Alert Rate</h3>
+          <div id="metric-neg-rate" class="metric-value">0%</div>
+          <span id="metric-neg-trend" class="metric-trend"><i data-lucide="alert-triangle" size="12"></i> Requires Attention</span>
+        </div>
+        <div class="metric-icon icon-danger">
+          <i data-lucide="thumbs-down"></i>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- MAIN GRID -->
+    <main class="main-grid">
+      
+      <!-- LEFT COLUMN: Input and CSV Upload -->
+      <div class="left-column" style="display: flex; flex-direction: column; gap: 2rem;">
+        
+        <!-- Live Analyzer -->
+        <section class="glass-panel">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="sparkles" style="color: var(--primary);"></i> Live Review Analyzer</h2>
+            <span class="upload-subtitle">Type a review to see sentiment analysis details</span>
+          </div>
+          <div class="analyzer-form">
+            <textarea id="live-input" class="textarea-custom" placeholder="Paste product review or customer feedback here... e.g., 'The device is incredibly fast and lightweight. However, the screen brightness could be improved.'"></textarea>
+            <div class="form-actions">
+              <div class="rating-input-wrapper">
+                <span class="rating-label">Stars:</span>
+                <div class="stars-selector">
+                  <input type="radio" id="star5" name="stars" value="5"><label for="star5" title="5 stars">★</label>
+                  <input type="radio" id="star4" name="stars" value="4"><label for="star4" title="4 stars">★</label>
+                  <input type="radio" id="star3" name="stars" value="3"><label for="star3" title="3 stars">★</label>
+                  <input type="radio" id="star2" name="stars" value="2"><label for="star2" title="2 stars">★</label>
+                  <input type="radio" id="star1" name="stars" value="1"><label for="star1" title="1 star">★</label>
+                </div>
+              </div>
+              <button id="btn-analyze" class="btn-primary"><i data-lucide="play" size="16"></i> Analyze Review</button>
+            </div>
+          </div>
+
+          <!-- Live Result Output (Dynamic) -->
+          <div id="live-result" class="analysis-result-panel">
+            <div class="result-layout">
+              <div class="sentiment-radial" id="result-radial">
+                <span id="result-percentage">50%</span>
+              </div>
+              <div class="result-details">
+                <h3 class="result-sentiment-title" id="result-title">Neutral Sentiment</h3>
+                <p class="result-sentiment-score" id="result-score-summary">Score: 0.0 | Words matched: 0</p>
+                
+                <div class="word-highlights-wrapper">
+                  <div class="highlight-line" id="positive-highlights" style="display: none;">
+                    <span class="hl-label">Positive:</span>
+                    <div class="hl-words-container" id="pos-container"></div>
+                  </div>
+                  <div class="highlight-line" id="negative-highlights" style="display: none;">
+                    <span class="hl-label">Negative:</span>
+                    <div class="hl-words-container" id="neg-container"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CSV File Upload -->
+        <section class="glass-panel">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="upload-cloud" style="color: var(--primary);"></i> Batch Upload (CSV)</h2>
+            <span class="upload-subtitle">Process multiple reviews at once</span>
+          </div>
+          <div class="upload-dropzone" id="dropzone">
+            <i data-lucide="file-text" class="upload-icon"></i>
+            <span class="upload-title">Drag & drop your CSV file here</span>
+            <span class="upload-subtitle">or click to browse your computer</span>
+            <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Visualizations and Keyword Lists -->
+      <div class="right-column" style="display: flex; flex-direction: column; gap: 2rem;">
+        
+        <!-- Charts & Analytics -->
+        <section class="glass-panel">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="pie-chart" style="color: var(--primary);"></i> Visual Analytics</h2>
+            <span class="upload-subtitle">Review distribution and rating correlation</span>
+          </div>
+          <div class="charts-grid">
+            <div>
+              <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.8rem; text-align: center;">Sentiment Share</h4>
+              <div class="chart-wrapper">
+                <canvas id="sentimentChart"></canvas>
+              </div>
+            </div>
+            <div>
+              <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.8rem; text-align: center;">Average Sentiment vs Star Rating</h4>
+              <div class="chart-wrapper">
+                <canvas id="correlationChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Top Keywords List -->
+        <section class="glass-panel">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="key" style="color: var(--primary);"></i> Key Emotional Indicators</h2>
+            <span class="upload-subtitle">Most frequent sentiment words in the dataset</span>
+          </div>
+          <div class="keywords-panel-grid">
+            <div>
+              <h4 style="font-size: 0.85rem; color: var(--positive-text); margin-bottom: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 0.25rem;"><i data-lucide="smile" size="14"></i> Positive Drivers</h4>
+              <div id="positive-keywords-list" class="keyword-list">
+                <div class="upload-subtitle" style="text-align: center; padding: 1rem;">No data analyzed yet</div>
+              </div>
+            </div>
+            <div>
+              <h4 style="font-size: 0.85rem; color: var(--negative-text); margin-bottom: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 0.25rem;"><i data-lucide="frown" size="14"></i> Pain Points</h4>
+              <div id="negative-keywords-list" class="keyword-list">
+                <div class="upload-subtitle" style="text-align: center; padding: 1rem;">No data analyzed yet</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+
+    <!-- EXPLORER TABLE (SPAN ENTIRE BOTTOM) -->
+    <section class="glass-panel">
+      <div class="card-header">
+        <h2 class="card-title"><i data-lucide="list" style="color: var(--primary);"></i> Review Explorer</h2>
+        <button id="btn-export-csv" class="btn-export"><i data-lucide="download" size="16"></i> Export Analysis CSV</button>
+      </div>
+
+      <div class="explorer-controls">
+        <div class="search-input-wrapper">
+          <i data-lucide="search" class="search-icon-inside" size="16"></i>
+          <input type="text" id="search-filter" class="input-custom" placeholder="Search reviews by content or reviewer...">
+        </div>
+        <div class="filters-wrapper">
+          <select id="sentiment-filter" class="select-custom">
+            <option value="all">All Sentiments</option>
+            <option value="positive">Positive Only</option>
+            <option value="neutral">Neutral Only</option>
+            <option value="negative">Negative Only</option>
+          </select>
+          <select id="rating-filter" class="select-custom">
+            <option value="all">All Ratings</option>
+            <option value="5">5 Stars</option>
+            <option value="4">4 Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="2">2 Stars</option>
+            <option value="1">1 Star</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-container">
+        <table class="reviews-table" id="reviews-table">
+          <thead>
+            <tr>
+              <th id="th-reviewer" style="width: 15%;">Reviewer</th>
+              <th id="th-date" style="width: 12%;">Date</th>
+              <th id="th-rating" style="width: 10%;">Stars</th>
+              <th id="th-text" style="width: 40%;">Review Content</th>
+              <th id="th-sentiment" style="width: 13%;">Sentiment</th>
+              <th id="th-score" style="width: 10%;">Score</th>
+            </tr>
+          </thead>
+          <tbody id="reviews-tbody">
+            <!-- Dynamic reviews go here -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container">
+        <div id="pagination-info">Showing 0 to 0 of 0 entries</div>
+        <div class="pagination-buttons">
+          <button id="btn-prev-page" class="btn-page" disabled><i data-lucide="chevron-left" size="14"></i> Prev</button>
+          <button id="btn-next-page" class="btn-page" disabled>Next <i data-lucide="chevron-right" size="14"></i></button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- CSV COLUMN MAPPER MODAL -->
+  <div class="modal-overlay" id="mapping-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i data-lucide="columns" style="color: var(--primary); vertical-align: middle; margin-right: 0.25rem;"></i> Map CSV Columns</h3>
+        <p class="upload-subtitle">Select which columns represent the review text and the user star rating.</p>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <label for="map-reviewer">Reviewer Name (Optional):</label>
+          <select id="map-reviewer" class="select-custom"></select>
+        </div>
+        <div class="modal-row">
+          <label for="map-text">Review Content / Text (Required):</label>
+          <select id="map-text" class="select-custom"></select>
+        </div>
+        <div class="modal-row">
+          <label for="map-rating">Star Rating (1-5) (Optional):</label>
+          <select id="map-rating" class="select-custom"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-modal-cancel" class="btn-secondary">Cancel</button>
+        <button id="btn-modal-confirm" class="btn-primary">Process File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Scripts -->
+  <script src="sentiment.js"></script>
+  <script src="mockData.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide Icons on load
+    lucide.createIcons();
+  </script>
+</body>
+</html>
